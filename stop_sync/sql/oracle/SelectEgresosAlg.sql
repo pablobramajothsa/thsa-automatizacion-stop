@@ -1,0 +1,40 @@
+-- Egresos de planta cuyo cupo o CTG coincide con los de STOP. Sin ";" al final.
+-- {turnos} y {ctgs} se reemplazan por binds (:turnos_0, ...) o por NULL si la lista está
+-- vacía; se consulta en tandas de hasta 900 valores (Oracle admite 1000 por IN).
+SELECT
+	TO_NUMBER( EPL_PUNTO_EGRESO ) AS point,
+	TO_NUMBER( EPL_NUMERO_EGRESO ) AS "number",
+	UPPER( TRIM( EPL_NUMERO_CUPO ) ) AS turn,
+	EPL_TIPO_EGRESO AS "type",
+	EPL_ESPECIE AS species,
+	EPL_COSECHA AS season,
+	NVL( EPL_TRANSPORTISTA, 'N/D' ) AS transporter,
+	NVL( EPL_EMPRESA_TRANSPORTE, 'N/D' ) AS transport,
+	NVL( EPL_PATENTE_CAMION, 'N/D' ) AS "domain",
+	TRIM( NVL( EPL_PATENTE_ACOPLADO, 'N/D' ) ) AS trailerdomain,
+	EPL_PLANTA AS plant,
+	EPL_PRODUCTOR AS client,
+	PROC.PDE_DESCRIPCION AS origin,
+	DEST.PDE_DESCRIPCION AS destination,
+	EPL_KILOMETROS AS distance,
+	NVL( EPL_TARA, 0 ) AS tare,
+	NVL( EPL_PESO_BRUTO, 0 ) AS grossweight,
+	NVL( EPL_PESO_MERCADERIA, 0 ) AS netweight,
+	EPL_CAMPO AS field,
+	EPL_DESTINATARIO AS receiver,
+	EPL_CORREDOR AS runner,
+	EPL_ENTREGADOR AS deliverer,
+	NVL( TO_NUMBER( EPL_CONTRATO ), 0 ) AS contract,
+	NVL( TO_NUMBER( EPL_CTG ), 0 ) AS ctg
+FROM
+	SYSADMIN.EGRESOS_PLANTAS EP
+	LEFT JOIN
+	SYSADMIN.CONTRATOS C ON C.CNT_NUMERO = EP.EPL_CONTRATO AND C.CNT_TIPO_CONTRATO = EP.EPL_TIPO_CONTRATO
+	LEFT JOIN
+	SYSADMIN.PROCEDENCIAS_DESTINOS PROC ON PROC.PDE_CODIGO = EPL_PROCEDENCIA
+	LEFT JOIN
+	SYSADMIN.PROCEDENCIAS_DESTINOS DEST ON DEST.PDE_CODIGO = EPL_DESTINO
+WHERE
+	REPLACE( REPLACE( REPLACE( TRIM( UPPER( EP.EPL_NUMERO_CUPO ) ), CHR( 9 ) ), CHR( 10 ) ), CHR( 13 ) ) IN ( {turnos} )
+	OR
+	EP.EPL_CTG IN ( {ctgs} )

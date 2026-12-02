@@ -1,0 +1,6 @@
+cryptography>=44
+oracledb>=2.5
+pydantic-settings>=2.6
+PyMySQL>=1.1
+requests>=2.32
+zeep>=4.3

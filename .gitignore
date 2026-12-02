@@ -1,0 +1,47 @@
+# Sistema anterior (Delphi): fuente, binarios, certificados, claves y logs.
+# NO se versiona: tiene secretos escritos en el código y claves privadas de AFIP.
+/Source/
+/STOP/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.csr
+passwordCertificado*.txt
+
+# Datos de ejecución (ticket de acceso de AFIP, estado del planificador, caché de WSDL)
+data/
+
+# Entorno virtual y Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Logs
+logs/
+*.log
+
+# Oracle Instant Client (no versionar binarios)
+instantclient*/
+
+# Editores / SO
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
