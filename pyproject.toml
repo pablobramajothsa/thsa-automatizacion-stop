@@ -18,3 +18,5 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# starlette sugiere httpx2 para el TestClient; httpx sigue funcionando.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

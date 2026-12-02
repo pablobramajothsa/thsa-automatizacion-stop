@@ -1,0 +1,115 @@
+/* =====================================================================
+   Cupos STOP: complementos de th-app.css (solo tokens de la paleta TH)
+   ===================================================================== */
+
+[hidden] { display: none !important; }
+
+.th-card--compacta { padding: 14px 16px 16px; }
+#cupos-aviso:empty { display: none; }
+.th-field--ancho { flex: 3 1 280px !important; }
+.th-toolbar__actions { display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 44px; }
+
+/* ---------- Tabla compacta ---------- */
+.th-table--compacta { font-size: 12px; }
+.th-table--compacta th { padding: 9px 10px; }
+.th-table--compacta td { padding: 7px 10px; }
+.th-table th.ordenable { cursor: pointer; user-select: none; }
+.th-table th.ordenable:hover { background: var(--verde-medio); }
+.th-table th .orden { display: inline-block; width: 10px; margin-left: 4px; opacity: .9; }
+.th-table .mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.th-table .nowrap { white-space: nowrap; }
+.th-table .recorte { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.celda-vacia { text-align: center; color: var(--texto-tenue); padding: 28px 16px !important; }
+.col-check { width: 36px; }
+.col-check input, td.col-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--verde-principal); }
+
+.tabla-cupos { max-height: calc(100vh - 290px); min-height: 280px; overflow: auto; }
+.tabla-cupos thead th { z-index: 2; }
+
+/* Estado de cada cupo: borde izquierdo + tinte suave + texto (nunca solo color) */
+.fila-cupo td:first-child { box-shadow: inset 4px 0 0 var(--color-estado, var(--borde)); }
+.th-table tbody tr.fila-cupo td { background: var(--fondo-estado, transparent); }
+.th-table tbody tr.fila-cupo:hover td { background: var(--verde-suave); }
+.estado-0 { --color-estado: var(--gris-claro);      --fondo-estado: var(--superficie); }
+.estado-1 { --color-estado: var(--amarillo);        --fondo-estado: var(--amarillo-suave); }
+.estado-2 { --color-estado: var(--verde-principal); --fondo-estado: var(--verde-suave); }
+.estado-3 { --color-estado: var(--gris-oscuro);     --fondo-estado: var(--superficie-tenue); }
+.estado-4 { --color-estado: var(--rojo);            --fondo-estado: var(--rojo-suave); }
+.estado-5 { --color-estado: var(--teal);            --fondo-estado: var(--teal-suave); }
+.estado-6 { --color-estado: var(--rojo);            --fondo-estado: var(--rojo-suave); }
+.fila-cupo.estado-3 td { color: var(--texto-sec); }
+
+.sin-contrato { color: #9c3322; font-style: italic; white-space: nowrap; }
+
+/* Filas de grupo */
+.fila-grupo td { background: var(--superficie-tenue) !important; border-top: 1px solid var(--borde-input); padding: 0 !important; }
+.fila-grupo button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; background: none;
+  font-weight: 600; color: var(--texto-titulo); text-align: left; cursor: pointer; }
+.fila-grupo button:hover { background: var(--verde-suave); }
+.fila-grupo .th-icon { width: 16px; height: 16px; transition: transform var(--transicion); transform: rotate(90deg); }
+.fila-grupo[data-cerrado] .th-icon { transform: none; }
+.fila-grupo small { color: var(--texto-sec); font-weight: 400; }
+
+/* Filtro por estado */
+.estados { display: flex; flex-wrap: wrap; gap: 8px; }
+.estados button {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie);
+  color: var(--texto-label); font-weight: 500; cursor: pointer;
+}
+.estados button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--color-estado, var(--gris-claro)); }
+.estados button.todos::before { display: none; }
+.estados button strong { font-variant-numeric: tabular-nums; color: var(--texto-titulo); }
+.estados button:hover { border-color: var(--verde-principal); }
+.estados button[aria-pressed="true"] { background: var(--verde-principal); border-color: var(--verde-principal); color: #fff; }
+.estados button[aria-pressed="true"] strong { color: #fff; }
+.estados button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px #fff; }
+
+/* ---------- Turnos sin CTG ---------- */
+.textarea-turnos { min-height: 160px; font-variant-numeric: tabular-nums; }
+.acciones-form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.entidad__fila { display: flex; gap: 6px; }
+.entidad__fila .th-input { flex: 1; min-width: 0; }
+.entidad__fila .th-iconbtn { width: 44px; height: 44px; border: 1px solid var(--borde-input); border-radius: var(--radio-sm); }
+.entidad .th-help { min-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entidad .th-help.ok { color: var(--verde-oscuro); }
+.entidad.is-error .th-help { color: var(--rojo); }
+.entidad.is-error .th-input { border-color: var(--rojo); }
+.vista-previa { display: flex; flex-wrap: wrap; gap: 6px; max-height: 420px; overflow: auto; align-content: flex-start; }
+.vista-previa .th-badge { font-variant-numeric: tabular-nums; }
+.vista-previa .th-empty { width: 100%; }
+
+/* ---------- Diálogos ---------- */
+.dlg { width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--radio-lg);
+  box-shadow: 0 20px 60px rgba(2, 84, 62, .25); color: var(--texto); }
+.dlg--ancho { width: min(760px, calc(100vw - 32px)); }
+.dlg::backdrop { background: rgba(28, 30, 31, .45); }
+.dlg__cuerpo { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 22px; margin: 0; }
+.dlg h2 { margin: 0; font-size: 17px; color: var(--texto-titulo); }
+.dlg p { margin: 0; color: var(--texto-sec); }
+.dlg__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg__lista { max-height: 50vh; overflow: auto; }
+.dlg__lista tbody tr { cursor: pointer; }
+.dlg__lista tbody tr[aria-selected="true"] td { background: var(--verde-suave); }
+.dlg .acciones-form { margin-top: 4px; }
+
+/* ---------- Avisos flotantes ---------- */
+.avisos { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; max-width: min(420px, calc(100vw - 40px)); }
+.avisos .th-alert { background: var(--superficie); box-shadow: 0 8px 24px rgba(28, 30, 31, .15); }
+
+/* ---------- Login ---------- */
+.pagina-login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login { width: min(400px, 100%); display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.login__logo { width: 220px; height: auto; }
+.login__card { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+.login__titulo { margin: 0 0 2px; font-size: 20px; color: var(--texto-titulo); }
+.login__boton { width: 100%; justify-content: center; }
+
+@media (max-width: 640px) {
+  .tabla-cupos { max-height: none; }
+  .th-toolbar__actions { margin-left: 0; }
+}
+@media print {
+  .estados, .th-toolbar, .avisos { display: none !important; }
+  .tabla-cupos { max-height: none; overflow: visible; }
+}

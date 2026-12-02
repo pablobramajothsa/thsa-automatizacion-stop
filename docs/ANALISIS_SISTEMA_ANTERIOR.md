@@ -9,8 +9,8 @@ El sistema anterior está en `Source/STOP` (fuente) y `STOP/` (instalación del 
 | Programa | Qué hace | Reemplazo |
 |---|---|---|
 | **StopServer** (`Source/STOP/Server`) | Servicio con ventana: cada 20 min (07:00-22:00) baja los cupos de STOP, los cruza con los egresos de Algoritmo, copia entidades y contratos y consulta las CPE en AFIP. Todo queda en MySQL `logistica`. | `stop_sync` (este proyecto) |
-| **CyTT** (`Source/STOP/Client`) | Visor de cupos ("Cupos y Pedidos"): login contra `logistica.users`, lista con colores por estado, filtro y agrupado; refresca cada 60 s. | App web (etapa 2) |
-| **StopClient / "Turnos sin CTG"** (`Source/STOP/Pending`) | Carga manual de cupos que todavía no tienen CTG en `logistica.stopPending` (especie, comprador, corredor, entregador, vendedor, fecha) y borrado de pendientes. | App web (etapa 2) |
+| **CyTT** (`Source/STOP/Client`) | Visor de cupos ("Cupos y Pedidos"): login contra `logistica.users`, lista con colores por estado, filtro y agrupado; refresca cada 60 s. | `stop_web` (app web) |
+| **StopClient / "Turnos sin CTG"** (`Source/STOP/Pending`) | Carga manual de cupos que todavía no tienen CTG en `logistica.stopPending` (especie, comprador, corredor, entregador, vendedor, fecha) y borrado de pendientes. | `stop_web` (app web) |
 | `Tools/Password` | Utilidad para encriptar contraseñas del .ini. | No hace falta (`.env`) |
 
 Las unidades `CPESoap.pas` y `WSCPE.pas` (cliente de AFIP) estaban en `..\..\Repository\CPE`,
@@ -76,11 +76,23 @@ Se **mantiene igual**:
 * La CPE se consulta por `nroCTG`: primero `consultarCPEAutomotor` y, si AFIP no la
   encuentra, `consultarCPEFerroviaria`.
 
+## App web (reemplazo de CyTT y StopClient)
+
+| Tema | Antes | Ahora |
+|---|---|---|
+| Login | CyTT: `logistica.users` con la contraseña cifrada (StringCrypt). StopClient: sin login, usaba el usuario de Windows. | Los dos con el login de `logistica.users` (mismo cifrado, clave en el `.env`). En `stopPending.user` se guarda el nombre del usuario logueado. |
+| Cupos sin usuario | `INNER JOIN users`: un cupo con `stop.user` sin usuario no se veía. | `LEFT JOIN`: se ven todos. |
+| Búsqueda y filtro | En CyTT el cuadro "Buscar" y el filtro por fecha no estaban implementados. | Búsqueda, filtro por estado, grano, fecha del turno y sin contrato. |
+| Colores | Color por estado, más oscuro si no tenía contrato. | Color y nombre del estado; "Sin contrato" escrito en la columna. |
+| Carga de pendientes | `INSERT` armado con `Format` (inyección SQL) y `DELETE ... IN (%s)` pegado. | Binds; se valida especie, fecha (desde hoy) y que las entidades existan. |
+| Separadores de turnos | Renglones, puntos y comas. | También espacios, tabs y punto y coma; se descartan repetidos y códigos con caracteres raros. |
+| "Cambiar contraseña", "Detalles", "Historial", "Establecer contrato" | Estaban en el menú de CyTT pero sin implementar. | Solo "Cambiar contraseña". |
+
 ## SQL del anterior que no se portaron (no se usaban)
 
 `InsertCTG.sql`, `IsCtgNeeded.sql` (CTG viejo, reemplazado por CPE), `InsertAddendum.sql` y
 `ObtainTurnContract.sql`. `stop_addendum` y `stop.user` los completa otro proceso (probablemente
-triggers de MySQL a partir de `stopPending`); hay que confirmarlo antes de la etapa 2.
+triggers de MySQL a partir de `stopPending`); falta confirmarlo en la base.
 
 ## Secretos encontrados en el sistema anterior
 

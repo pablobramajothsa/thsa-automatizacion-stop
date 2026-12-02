@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Cupos STOP · Tomás Hnos.</title>
+<link rel="icon" href="th/logos/th_isotipo_color.png">
+<link rel="stylesheet" href="th/th-app.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="pagina-login">
+<main class="login">
+  <img class="login__logo" src="th/logos/th_horizontal_color.png" alt="Tomás Hnos.">
+  <form class="th-card login__card" id="form-login" novalidate>
+    <div><h1 class="login__titulo">Cupos STOP</h1>
+      <p class="th-card__subtitle">Ingresá con tu usuario de logística (el mismo del visor CyTT).</p></div>
+    <label class="th-field"><span class="th-label">Usuario</span>
+      <input class="th-input" id="usuario" name="usuario" autocomplete="username" autocapitalize="off" required autofocus></label>
+    <label class="th-field"><span class="th-label">Contraseña</span>
+      <input class="th-input" id="contrasena" name="contrasena" type="password" autocomplete="current-password" required></label>
+    <div id="error"></div>
+    <button class="th-btn th-btn--primario login__boton" type="submit" id="ingresar">Ingresar</button>
+  </form>
+</main>
+<script src="login.js"></script>
+</body>
+</html>

@@ -67,6 +67,15 @@ class Settings(BaseSettings):
 
     fecha_vacia: Literal["delphi", "null"] = "delphi"
 
+    # App web (visor de cupos y turnos sin CTG)
+    web_host: str = "0.0.0.0"  # noqa: S104 - se publica en la red interna
+    web_port: int = 8090
+    web_clave_sesion: SecretStr = SecretStr("")
+    web_sesion_horas: int = 12
+    web_cookie_segura: bool = False
+    # Clave del cifrado de contraseñas de logistica.users (la misma que usaba CyTT).
+    usuarios_clave_cifrado: SecretStr = SecretStr("")
+
     data_dir: Path = Path("data")
     log_dir: Path = Path("logs")
     log_level: str = "INFO"

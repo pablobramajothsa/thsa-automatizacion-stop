@@ -7,9 +7,9 @@ que usaba el sistema anterior (las tablas no cambian).
 
 Etapas:
 
-1. **Servicio de sincronización** (este repositorio, `stop_sync`). ✅
-2. Visor de cupos (reemplazo de CyTT) y carga de "turnos sin CTG" (reemplazo de StopClient)
-   como app web. Pendiente.
+1. **Servicio de sincronización** (`stop_sync`), reemplazo del StopServer. ✅
+2. **App web** (`stop_web`): visor de cupos (reemplazo de CyTT) y carga de "turnos sin CTG"
+   (reemplazo de StopClient), con la estructura de las apps de TH. ✅
 
 Qué hacía cada programa viejo, las diferencias y los errores corregidos:
 [`docs/ANALISIS_SISTEMA_ANTERIOR.md`](docs/ANALISIS_SISTEMA_ANTERIOR.md).
@@ -67,6 +67,36 @@ nssm start StopSync
 > misma base. Además, AFIP entrega un solo ticket WSAA vigente por certificado: si el viejo
 > acaba de pedir uno, este va a recibir `coe.alreadyAuthenticated` hasta que venza (≤ 12 h).
 
+## App web: cupos y turnos sin CTG
+
+```powershell
+.venv\Scripts\python -m stop_web        # http://<servidor>:8090
+```
+
+* **Ingreso** con los usuarios de `logistica.users` (los mismos de CyTT). Las contraseñas están
+  cifradas con el algoritmo del sistema anterior; hace falta `USUARIOS_CLAVE_CIFRADO` en el
+  `.env` (la constante `CRYPT_KEY` de `Source/STOP/Client/Data/DataModule.pas`). Cada usuario
+  puede cambiar su contraseña desde el pie del menú.
+* **Cupos y pedidos**: todos los cupos de `logistica.stop` con color y nombre de estado,
+  filtro por estado, grano, fecha del turno y "solo sin contrato", búsqueda (turno, CTG, CP,
+  entidades), orden por columna, agrupado (contrato, grano, comprador, corredor, procedencia,
+  destino, productor, estado, usuario) y refresco automático cada 60 s, como CyTT.
+* **Turnos sin CTG**: pegar los códigos de turno, elegir especie, fecha (desde hoy) y las
+  entidades (código o búsqueda por nombre/CUIT, también con F3), y guardarlos en
+  `logistica.stopPending`. Lista de pendientes con búsqueda y borrado de los seleccionados.
+  Queda registrado el nombre del usuario que los cargó.
+
+Como servicio de Windows, igual que el sincronizador:
+
+```powershell
+nssm install StopWeb "C:\ruta\.venv\Scripts\python.exe" "-m stop_web"
+nssm set StopWeb AppDirectory "C:\ruta"
+nssm start StopWeb
+```
+
+Logs en `logs/stop_web.log`. La sesión dura `WEB_SESION_HORAS` (12 h); después de 5 intentos
+fallidos un usuario queda bloqueado 5 minutos.
+
 ## Configuración
 
 Todo en `.env` (ver [`.env.example`](.env.example)). Las más importantes:
@@ -79,6 +109,7 @@ Todo en `.env` (ver [`.env.example`](.env.example)). Las más importantes:
 | `AFIP_ENTORNO`, `AFIP_CUIT_REPRESENTADA`, `AFIP_CERTIFICADO_PFX`, `AFIP_CERTIFICADO_PASSWORD` | WSAA/WSCPE. |
 | `HORA_INICIO`, `HORA_FIN`, `INTERVALO_MINUTOS`, `AUTO_UPDATE` | Planificación. |
 | `FECHA_VACIA` | `delphi` (1899-12-30, como antes) o `null`. |
+| `WEB_PORT`, `WEB_CLAVE_SESION`, `USUARIOS_CLAVE_CIFRADO` | App web. |
 
 ## Desarrollo
 
@@ -98,7 +129,12 @@ stop_sync/
   stop/              cliente REST de STOP y modelos
   afip/              WSAA (LoginCms), WSCPE y conversión de la CPE
   db/                MySQL, Oracle y carga segura de SQL
-  sql/mysql|oracle/  consultas (mismos nombres que en el sistema anterior)
+  sql/mysql|oracle/  consultas (mismos nombres que en el sistema anterior; Web*.sql = app web)
+stop_web/
+  app.py             API (FastAPI) + sesión + archivos estáticos
+  repositorio.py     consultas de la app web
+  cifrado.py         cifrado de contraseñas compatible con el sistema anterior
+  static/            frontend (estructura de apps TH, sin paso de build)
 tests/
 docs/
 ```

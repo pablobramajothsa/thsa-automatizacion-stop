@@ -1,6 +1,9 @@
 cryptography>=44
+fastapi>=0.115
+itsdangerous>=2.2
 oracledb>=2.5
 pydantic-settings>=2.6
 PyMySQL>=1.1
 requests>=2.32
+uvicorn[standard]>=0.32
 zeep>=4.3

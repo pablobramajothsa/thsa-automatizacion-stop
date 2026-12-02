@@ -2,7 +2,9 @@
 
 Reemplazo en Python del StopServer (Delphi): sincroniza cupos de **STOP/SSTA**, egresos y
 maestros de **Algoritmo (Oracle 11g)** y **CPE de AFIP (WSAA + WSCPE)** en la base MySQL
-**`logistica`**. Idioma del proyecto: español (código, comentarios, docs, tests).
+**`logistica`** (`stop_sync`). Además, `stop_web` reemplaza al visor CyTT y al StopClient
+(FastAPI + frontend estático con la estructura de apps TH, skill `estructura-frontend-th`).
+Idioma del proyecto: español (código, comentarios, docs, tests).
 Documentación: `README.md`, `docs/ANALISIS_SISTEMA_ANTERIOR.md`.
 
 ## Comandos
@@ -12,6 +14,7 @@ Documentación: `README.md`, `docs/ANALISIS_SISTEMA_ANTERIOR.md`.
 .venv\Scripts\ruff check .                    # lint
 .venv\Scripts\ruff format --check .           # formato (line-length 100)
 .venv\Scripts\python -m stop_sync --help      # comandos (probar, ciclo, servicio, turnos...)
+.venv\Scripts\python -m stop_web             # app web (puerto WEB_PORT, 8090)
 ```
 
 En Bash (Git Bash) usar `./.venv/Scripts/python.exe` y exportar `PYTHONIOENCODING=utf-8`
@@ -39,4 +42,9 @@ En Bash (Git Bash) usar `./.venv/Scripts/python.exe` y exportar `PYTHONIOENCODIN
 - El ticket del WSAA se cachea en `data/ta_wscpe_<entorno>.json`; AFIP no da otro mientras
   haya uno vigente para el mismo certificado.
 - WSCPE: se consulta por `nroCTG`, automotor y si no, ferroviaria.
+- Login web: `logistica.users.password` está cifrada con el StringCrypt de Delphi
+  (`stop_web/cifrado.py`); la clave va en `USUARIOS_CLAVE_CIFRADO`, nunca en el código.
+- Frontend sin build: `stop_web/static/` (vanilla JS). CSP `default-src 'self'`: nada de
+  scripts inline ni recursos externos. Probar la UI sin base con un `Repositorio` sobre una
+  base falsa (ver `tests/test_web.py`).
 - Archivos que no se versionan: `.env`, `data/`, `logs/`, `*.pfx`, `Source/`, `STOP/`.

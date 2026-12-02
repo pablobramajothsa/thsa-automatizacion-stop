@@ -5,11 +5,11 @@ import logging.handlers
 from pathlib import Path
 
 
-def configurar(carpeta: Path, nivel: str = "INFO") -> None:
+def configurar(carpeta: Path, nivel: str = "INFO", nombre: str = "stop_sync.log") -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     formato = logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")
     archivo = logging.handlers.TimedRotatingFileHandler(
-        carpeta / "stop_sync.log", when="midnight", backupCount=60, encoding="utf-8"
+        carpeta / nombre, when="midnight", backupCount=60, encoding="utf-8"
     )
     archivo.setFormatter(formato)
     consola = logging.StreamHandler()

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cupos STOP · Tomás Hnos.</title>
+<link rel="icon" href="th/logos/th_isotipo_color.png">
+<link rel="stylesheet" href="th/th-app.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-camion" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-refrescar" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<div class="th-app" data-sidebar="collapsed">
+
+  <aside class="th-sidebar" id="th-sidebar" aria-label="Menú principal">
+    <a class="th-brand" href="#/cupos" aria-label="Tomás Hnos. — Cupos STOP, ir al inicio">
+      <span class="th-brand__tile"><img src="th/logos/th_mosaico_blanco.png" alt=""></span>
+      <span class="th-brand__text">
+        <span class="th-brand__name">Tomás Hnos.</span>
+        <span class="th-brand__app">Cupos STOP</span>
+      </span>
+    </a>
+
+    <nav class="th-nav">
+      <ul>
+        <li><a class="th-nav__link" href="#/cupos" data-ruta="cupos"><svg class="th-icon"><use href="#i-camion"/></svg><span class="th-nav__label">Cupos y pedidos</span></a></li>
+        <li><a class="th-nav__link" href="#/pendientes" data-ruta="pendientes"><svg class="th-icon"><use href="#i-lista"/></svg><span class="th-nav__label">Turnos sin CTG</span><span class="th-nav__count" id="nav-pendientes" hidden></span></a></li>
+      </ul>
+    </nav>
+
+    <div class="th-sidebar__footer">
+      <div class="th-user">
+        <span class="th-avatar" aria-hidden="true" id="usuario-inicial">·</span>
+        <span class="th-user__info">
+          <span class="th-user__name" id="usuario-nombre">&nbsp;</span>
+          <span class="th-user__role" id="usuario-login">&nbsp;</span>
+        </span>
+        <button class="th-iconbtn th-iconbtn--sidebar th-user__action" type="button" id="btn-salir" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <svg class="th-icon"><use href="#i-salir"/></svg>
+        </button>
+      </div>
+      <div class="th-sidebar__meta">
+        <a href="#" id="btn-contrasena"><svg class="th-icon"><use href="#i-llave"/></svg>Cambiar contraseña</a>
+      </div>
+      <div class="th-version" id="version">&nbsp;</div>
+    </div>
+  </aside>
+
+  <div class="th-backdrop" aria-hidden="true"></div>
+
+  <div class="th-main">
+    <header class="th-topbar">
+      <a class="th-topbar__brand" href="#/cupos" aria-label="Tomás Hnos., ir al inicio">
+        <span class="th-brand__tile"><img src="th/logos/th_mosaico_blanco.png" alt=""></span>
+        <strong>Cupos<br>STOP</strong>
+      </a>
+      <button class="th-iconbtn th-toggle" type="button" data-th-toggle aria-controls="th-sidebar" aria-expanded="false" aria-label="Expandir menú" title="Mostrar / ocultar menú  [ ]">
+        <svg class="th-icon"><use href="#i-panel"/></svg>
+      </button>
+      <div class="th-topbar__title th-topbar__hide-sm">
+        <nav class="th-breadcrumb" aria-label="Ubicación"><span>Logística</span><span>/</span><span id="miga">Cupos y pedidos</span></nav>
+        <h1 id="titulo">Cupos y pedidos</h1>
+      </div>
+      <div class="th-topbar__end">
+        <span class="th-chip th-topbar__hide-sm" id="chip-actualizado" hidden></span>
+        <button class="th-iconbtn" type="button" id="btn-refrescar" aria-label="Actualizar" title="Actualizar (F5 recarga la página)"><svg class="th-icon"><use href="#i-refrescar"/></svg></button>
+      </div>
+    </header>
+
+    <main class="th-content">
+
+      <!-- ================= CUPOS Y PEDIDOS (reemplazo de CyTT) ================= -->
+      <section data-vista="cupos" class="th-stack">
+        <div class="estados" id="filtro-estados" role="group" aria-label="Filtrar por estado"></div>
+
+        <section class="th-card th-card--compacta">
+          <div class="th-toolbar">
+            <label class="th-field th-field--ancho"><span class="th-label">Buscar</span>
+              <input class="th-input" id="f-buscar" type="search" placeholder="Turno, CTG, CP, comprador, corredor, productor…" autocomplete="off"></label>
+            <label class="th-field"><span class="th-label">Grano</span>
+              <select class="th-select" id="f-grano"><option value="">Todos</option></select></label>
+            <label class="th-field"><span class="th-label">Fecha del turno</span>
+              <select class="th-select" id="f-fecha"><option value="">Todas</option></select></label>
+            <label class="th-field"><span class="th-label">Agrupar por</span>
+              <select class="th-select" id="f-agrupar">
+                <option value="">Sin agrupar</option>
+                <option value="contrato">Contrato</option>
+                <option value="grano">Grano</option>
+                <option value="compradorNombre">Comprador</option>
+                <option value="corredorNombre">Corredor</option>
+                <option value="procedenciaNombre">Procedencia</option>
+                <option value="destinoNombre">Destino</option>
+                <option value="productorNombre">Productor</option>
+                <option value="estadoNombre">Estado</option>
+                <option value="usuarioNombre">Usuario</option>
+              </select></label>
+            <div class="th-toolbar__actions">
+              <label class="th-check"><input type="checkbox" id="f-sin-contrato"> Solo sin contrato</label>
+              <button class="th-btn th-btn--secundario" type="button" id="f-limpiar">Limpiar filtros</button>
+            </div>
+          </div>
+        </section>
+
+        <div id="cupos-aviso"></div>
+        <div class="th-table-wrap tabla-cupos">
+          <table class="th-table th-table--compacta">
+            <thead><tr id="cupos-cabecera"></tr></thead>
+            <tbody id="cupos-cuerpo"><tr><td class="celda-vacia" colspan="15">Cargando cupos…</td></tr></tbody>
+          </table>
+          <div class="th-table__footer" id="cupos-pie">&nbsp;</div>
+        </div>
+      </section>
+
+      <!-- ================= TURNOS SIN CTG (reemplazo de StopClient) ================= -->
+      <section data-vista="pendientes" class="th-stack" hidden>
+        <div class="th-split">
+          <form class="th-card" id="form-pendientes" novalidate>
+            <div class="th-card__header">
+              <div><h2 class="th-card__title">Cargar turnos sin CTG</h2>
+                <p class="th-card__subtitle">Pegá los turnos (uno por renglón, o separados por coma o espacio). El servicio los suma a los cupos hasta que tengan CTG.</p></div>
+            </div>
+            <div class="th-grid">
+              <label class="th-field"><span class="th-label">Especie</span>
+                <select class="th-select" id="p-especie" required><option value="">Seleccioná una especie…</option></select></label>
+              <label class="th-field"><span class="th-label">Fecha del turno</span>
+                <input class="th-input" id="p-fecha" type="date" required></label>
+              <div class="entidad th-field" data-campo="comprador"><label class="th-label" for="p-comprador">Comprador</label></div>
+              <div class="entidad th-field" data-campo="corredor"><label class="th-label" for="p-corredor">Corredor</label></div>
+              <div class="entidad th-field" data-campo="entregador"><label class="th-label" for="p-entregador">Entregador</label></div>
+              <div class="entidad th-field" data-campo="vendedor"><label class="th-label" for="p-vendedor">Vendedor</label></div>
+              <label class="th-field th-col-full"><span class="th-label">Turnos</span>
+                <textarea class="th-textarea textarea-turnos" id="p-texto" spellcheck="false" placeholder="Pegá acá los códigos de turno…"></textarea>
+                <span class="th-help" id="p-detectados">No se detectaron turnos.</span></label>
+            </div>
+            <div class="acciones-form">
+              <button class="th-btn th-btn--secundario" type="button" id="p-limpiar">Limpiar</button>
+              <button class="th-btn th-btn--primario" type="submit" id="p-agregar" disabled><svg class="th-icon"><use href="#i-mas"/></svg><span>Agregar turnos</span></button>
+            </div>
+          </form>
+
+          <aside class="th-card">
+            <div class="th-card__header"><div><h2 class="th-card__title">Turnos detectados</h2>
+              <p class="th-card__subtitle">Así se van a guardar. Los que ya estén pendientes no se duplican.</p></div></div>
+            <div id="p-vista-previa" class="vista-previa"><div class="th-empty"><strong>Todavía no hay turnos</strong>Pegá los códigos en el campo "Turnos".</div></div>
+          </aside>
+        </div>
+
+        <section class="th-card">
+          <div class="th-card__header">
+            <div><h2 class="th-card__title">Pendientes</h2>
+              <p class="th-card__subtitle">Turnos cargados a mano que todavía no tienen CTG. Eliminá los que se devolvieron o se cargaron por error.</p></div>
+            <span class="th-badge" id="pend-cantidad">0</span>
+          </div>
+          <div class="th-toolbar">
+            <label class="th-field th-field--ancho"><span class="th-label">Buscar</span>
+              <input class="th-input" id="pend-buscar" type="search" placeholder="Turno, usuario, especie, entidad…" autocomplete="off"></label>
+            <div class="th-toolbar__actions">
+              <button class="th-btn th-btn--peligro" type="button" id="pend-eliminar" disabled><svg class="th-icon"><use href="#i-basura"/></svg><span>Eliminar seleccionados</span></button>
+            </div>
+          </div>
+          <div class="th-table-wrap">
+            <table class="th-table th-table--compacta">
+              <thead><tr>
+                <th class="col-check"><input type="checkbox" id="pend-todos" aria-label="Seleccionar todos"></th>
+                <th>Turno</th><th>Fecha</th><th>Especie</th><th>Comprador</th><th>Corredor</th><th>Entregador</th><th>Vendedor</th><th>Contrato</th><th>Cargó</th>
+              </tr></thead>
+              <tbody id="pend-cuerpo"><tr><td class="celda-vacia" colspan="10">Cargando…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Diálogo: búsqueda de entidades -->
+<dialog class="dlg dlg--ancho" id="dlg-entidad" aria-labelledby="dlg-entidad-titulo">
+  <form method="dialog" class="dlg__cuerpo">
+    <div class="dlg__cabecera"><h2 id="dlg-entidad-titulo">Buscar entidad</h2>
+      <button class="th-iconbtn" value="cancelar" aria-label="Cerrar" title="Cerrar (Esc)"><svg class="th-icon"><use href="#i-x"/></svg></button></div>
+    <label class="th-field"><span class="th-label">Nombre, CUIT o código</span>
+      <input class="th-input" id="dlg-entidad-q" type="search" autocomplete="off" placeholder="Escribí al menos 2 letras…"></label>
+    <div class="th-table-wrap dlg__lista">
+      <table class="th-table th-table--compacta">
+        <thead><tr><th class="num">Código</th><th>Nombre</th><th>CUIT</th></tr></thead>
+        <tbody id="dlg-entidad-cuerpo"></tbody>
+      </table>
+    </div>
+  </form>
+</dialog>
+
+<!-- Diálogo: confirmación -->
+<dialog class="dlg" id="dlg-confirmar" aria-labelledby="dlg-confirmar-titulo">
+  <div class="dlg__cuerpo">
+    <h2 id="dlg-confirmar-titulo">¿Confirmás?</h2>
+    <p id="dlg-confirmar-texto"></p>
+    <div class="acciones-form">
+      <button class="th-btn th-btn--secundario" type="button" data-respuesta="no">Cancelar</button>
+      <button class="th-btn th-btn--primario" type="button" data-respuesta="si" id="dlg-confirmar-si">Confirmar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Diálogo: cambiar contraseña -->
+<dialog class="dlg" id="dlg-contrasena" aria-labelledby="dlg-contrasena-titulo">
+  <form class="dlg__cuerpo" id="form-contrasena" novalidate>
+    <div class="dlg__cabecera"><h2 id="dlg-contrasena-titulo">Cambiar contraseña</h2>
+      <button class="th-iconbtn" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)"><svg class="th-icon"><use href="#i-x"/></svg></button></div>
+    <label class="th-field"><span class="th-label">Contraseña actual</span><input class="th-input" type="password" id="c-actual" autocomplete="current-password" required></label>
+    <label class="th-field"><span class="th-label">Contraseña nueva</span><input class="th-input" type="password" id="c-nueva" autocomplete="new-password" minlength="4" required></label>
+    <label class="th-field"><span class="th-label">Repetí la contraseña nueva</span><input class="th-input" type="password" id="c-repetida" autocomplete="new-password" required></label>
+    <div id="c-error"></div>
+    <div class="acciones-form">
+      <button class="th-btn th-btn--secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="th-btn th-btn--primario" type="submit">Guardar contraseña</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="avisos" id="avisos" aria-live="polite"></div>
+
+<script src="th/th-app.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
