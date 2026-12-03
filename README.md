@@ -58,6 +58,10 @@ en `data/` (no se versionan).
 
 ### Como servicio de Windows (NSSM)
 
+En el servidor de testing (`192.168.16.39`) se instala todo (app web, servicio, Oracle
+Instant Client) con `deploy\instalar_todo.ps1`: ver
+[docs/INSTALACION_SERVIDOR.md](docs/INSTALACION_SERVIDOR.md). A mano:
+
 ```powershell
 nssm install StopSync "C:\ruta\.venv\Scripts\python.exe" "-m stop_sync servicio"
 nssm set StopSync AppDirectory "C:\ruta"
