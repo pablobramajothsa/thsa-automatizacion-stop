@@ -14,9 +14,21 @@
     error.appendChild(div);
   }
 
-  // Si ya hay sesión, ir directo al visor.
-  fetch('api/sesion', { credentials: 'same-origin' }).then(function (r) {
-    if (r.ok) location.replace('./');
+  // Sin configurar: desde el servidor se va directo a Parámetros; desde otra PC, se avisa.
+  // Ya configurada y con sesión: directo al visor.
+  fetch('api/estado', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (e) {
+    if (!e.configurado) {
+      if (e.local) { location.replace('./#/parametros'); return; }
+      var aviso = document.getElementById('aviso');
+      aviso.className = 'th-alert th-alert--aviso';
+      aviso.textContent = 'La app todavía no está configurada. Un administrador tiene que abrirla desde el ' +
+        'mismo servidor (http://localhost) y cargar los parámetros.';
+      boton.disabled = true;
+      return;
+    }
+    return fetch('api/sesion', { credentials: 'same-origin' }).then(function (r) {
+      if (r.ok) location.replace('./' + (location.hash || ''));
+    });
   }).catch(function () { /* sin conexión: queda el formulario */ });
 
   form.addEventListener('submit', function (e) {

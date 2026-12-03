@@ -158,7 +158,12 @@ def test_login_y_sesion(cliente):
     assert entrar(cliente).json()["nombre"] == "Juan Pérez"
     assert "stop_sesion" in cliente.cookies
     s = cliente.get("/api/sesion").json()
-    assert s == {"usuario": "jperez", "nombre": "Juan Pérez", "version": s["version"]}
+    assert s == {
+        "usuario": "jperez",
+        "nombre": "Juan Pérez",
+        "version": s["version"],
+        "admin": False,
+    }
     cliente.post("/api/logout")
     assert cliente.get("/api/sesion").status_code == 401
 
@@ -262,4 +267,4 @@ def test_falta_clave_de_cifrado(settings):
     with TestClient(create_app(settings, fabrica_mysql(settings))) as c:
         r = c.post("/api/login", json={"usuario": "a", "contrasena": "b"})
     assert r.status_code == 503
-    assert "USUARIOS_CLAVE_CIFRADO" in r.json()["detail"]
+    assert "clave de cifrado" in r.json()["detail"]

@@ -47,7 +47,10 @@
 
   async function api(ruta, opciones = {}) {
     const init = { credentials: 'same-origin', method: opciones.method || 'GET', headers: {} };
-    if (opciones.body !== undefined) {
+    if (opciones.archivo !== undefined) {
+      init.headers['Content-Type'] = 'application/octet-stream';
+      init.body = opciones.archivo;
+    } else if (opciones.body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(opciones.body);
     }
@@ -56,7 +59,9 @@
     if (r.status === 401) { location.replace('login.html' + location.hash); throw new Error('Sesión vencida.'); }
     const datos = await r.json().catch(() => ({}));
     if (!r.ok) {
-      throw new Error(typeof datos.detail === 'string' ? datos.detail : 'Revisá los datos ingresados.');
+      const error = new Error(typeof datos.detail === 'string' ? datos.detail : 'Revisá los datos ingresados.');
+      error.datos = datos;
+      throw error;
     }
     return datos;
   }
@@ -100,12 +105,29 @@
 
   // ---------------------------------------------------------------- sesión
 
+  // inicial: la app todavía no está configurada y se abrió desde el mismo servidor (sin login).
+  let sesion = { admin: false, inicial: false };
+
   async function iniciarSesion() {
+    const estado = await api('estado');
+    $('version').textContent = 'v' + estado.version;
+    if (!estado.configurado) {
+      if (!estado.local) { location.replace('login.html'); throw new Error('Sesión vencida.'); }
+      sesion = { admin: true, inicial: true };
+      document.querySelector('.th-app').classList.add('app-inicial');
+      $('usuario-nombre').textContent = 'Configuración inicial';
+      $('usuario-login').textContent = 'desde el servidor';
+      document.querySelectorAll('.th-nav [data-ruta="cupos"], .th-nav [data-ruta="pendientes"]')
+        .forEach((a) => { a.closest('li').hidden = true; });
+      $('nav-sistema').hidden = false;
+      return;
+    }
     const s = await api('sesion');
+    sesion = { admin: !!s.admin, inicial: false };
     $('usuario-nombre').textContent = s.nombre;
     $('usuario-login').textContent = s.usuario;
     $('usuario-inicial').textContent = (s.nombre || s.usuario || '?').trim().charAt(0).toUpperCase();
-    $('version').textContent = 'v' + s.version;
+    $('nav-sistema').hidden = !sesion.admin;
   }
 
   $('btn-salir').addEventListener('click', async () => {
@@ -140,12 +162,18 @@
   const VISTAS = {
     cupos: { titulo: 'Cupos y pedidos', cargar: () => cargarCupos() },
     pendientes: { titulo: 'Turnos sin CTG', cargar: () => cargarPendientes() },
+    parametros: { titulo: 'Parámetros', cargar: () => cargarParametros(false) },
   };
+
+  function permitida(vista) {
+    if (sesion.inicial) return vista === 'parametros';
+    return vista !== 'parametros' || sesion.admin;
+  }
   let vistaActual = null;
 
   function navegar() {
     const nombre = (location.hash.replace(/^#\/?/, '') || 'cupos');
-    const vista = VISTAS[nombre] ? nombre : 'cupos';
+    const vista = VISTAS[nombre] && permitida(nombre) ? nombre : (sesion.inicial ? 'parametros' : 'cupos');
     vistaActual = vista;
     document.querySelectorAll('[data-vista]').forEach((s) => { s.hidden = s.dataset.vista !== vista; });
     document.querySelectorAll('.th-nav [data-ruta]').forEach((a) => {
@@ -158,7 +186,9 @@
     VISTAS[vista].cargar();
   }
   window.addEventListener('hashchange', navegar);
-  $('btn-refrescar').addEventListener('click', () => VISTAS[vistaActual].cargar());
+  $('btn-refrescar').addEventListener('click', () => {
+    if (vistaActual === 'parametros') recargarParametros(); else VISTAS[vistaActual].cargar();
+  });
 
   // ================================================================ CUPOS Y PEDIDOS
 
@@ -639,6 +669,236 @@
       aviso(r.eliminados === 1 ? 'Se eliminó 1 turno sin CTG.' : `Se eliminaron ${numero(r.eliminados)} turnos sin CTG.`);
       await cargarListaPendientes();
     } catch (err) { aviso(err.message, 'error'); }
+  });
+
+  // ================================================================ PARÁMETROS
+
+  const par = { datos: null, sucio: false };
+  const BOTON_PRUEBA = {
+    mysql: 'Probar conexión', oracle: 'Probar conexión', stop: 'Probar token', afip: 'Probar certificado y AFIP',
+  };
+  const MAX_CERTIFICADO = 1024 * 1024;
+
+  async function cargarParametros(forzar) {
+    if (par.datos && par.sucio && !forzar) { marcarCambios(); return; } // vuelve sin perder lo editado
+    try {
+      pintarParametros(await api('parametros'));
+    } catch (err) {
+      $('par-grupos').innerHTML = `<div class="th-alert th-alert--error" role="alert">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function recargarParametros() {
+    if (par.sucio && !(await confirmar('Descartar cambios',
+      'Hay parámetros modificados sin guardar. ¿Los descartás y volvés a leer los guardados?', 'Descartar', true))) return;
+    cargarParametros(true);
+  }
+
+  function marcas(p) {
+    let html = '';
+    if (p.tipo === 'secreto') {
+      html += p.configurada ? '<span class="th-status th-status--ok">Configurada</span>'
+        : '<span class="th-status th-status--neutro">Sin configurar</span>';
+    }
+    if (p.reinicio) html += '<span class="th-status th-status--aviso">Requiere reiniciar</span>';
+    return html;
+  }
+
+  function control(p, id) {
+    const comun = `id="${id}" data-clave="${esc(p.clave)}"`;
+    const valor = esc(p.valor);
+    switch (p.tipo) {
+      case 'bool':
+        return `<label class="th-check"><input type="checkbox" ${comun}${p.valor === 'true' ? ' checked' : ''}> Activado</label>`;
+      case 'opcion': {
+        const opciones = p.opciones.includes(p.valor) || !p.valor ? p.opciones : [p.valor].concat(p.opciones);
+        return `<select class="th-select" ${comun}>${opciones.map((o) =>
+          `<option value="${esc(o)}"${o === p.valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+      }
+      case 'secreto':
+        return `<input class="th-input" type="password" autocomplete="new-password" ${comun} placeholder="${
+          p.configurada ? 'Dejá vacío para no cambiarla' : 'Sin configurar'}">`;
+      case 'hora':
+        return `<input class="th-input" type="time" ${comun} value="${valor}">`;
+      case 'entero':
+        return `<input class="th-input" type="text" inputmode="numeric" autocomplete="off" ${comun} value="${valor}">`;
+      default:
+        return `<input class="th-input" type="text" autocomplete="off" spellcheck="false" ${comun} value="${valor}">`;
+    }
+  }
+
+  function campoParametro(p) {
+    const id = 'par-' + p.clave;
+    const entorno = p.en_entorno
+      ? '<span class="th-help entorno">También está definido como variable de entorno del servidor: ese valor manda sobre el que se guarde acá.</span>'
+      : '';
+    return `<div class="th-field par-campo" data-campo="${esc(p.clave)}">
+      <label class="th-label" for="${id}">${esc(p.etiqueta)} ${marcas(p)}</label>
+      ${control(p, id)}
+      <span class="th-help" data-ayuda="${esc(p.ayuda)}">${esc(p.ayuda)}</span>${entorno}
+    </div>`;
+  }
+
+  function pintarParametros(datos) {
+    par.datos = datos;
+    $('par-inicial').hidden = !sesion.inicial || datos.configurado;
+    $('par-listo').hidden = !(sesion.inicial && datos.configurado);
+    const porGrupo = {};
+    datos.parametros.forEach((p) => { (porGrupo[p.grupo] = porGrupo[p.grupo] || []).push(p); });
+    $('par-grupos').innerHTML = Object.keys(datos.grupos).map((g) => {
+      const lista = porGrupo[g] || [];
+      const acciones = (g === 'afip'
+        ? '<button class="th-btn th-btn--secundario th-btn--sm" type="button" data-subir><svg class="th-icon"><use href="#i-subir"/></svg><span>Subir certificado</span></button>'
+        : '') + (BOTON_PRUEBA[g] && lista.some((p) => p.prueba === g)
+        ? `<button class="th-btn th-btn--secundario th-btn--sm" type="button" data-probar="${esc(g)}"><svg class="th-icon"><use href="#i-enchufe"/></svg><span>${esc(BOTON_PRUEBA[g])}</span></button>`
+        : '');
+      return `<section class="th-card" data-grupo="${esc(g)}">
+        <div class="th-card__header"><div><h2 class="th-card__title">${esc(datos.grupos[g])}</h2></div>
+          <div class="par-acciones">${acciones}</div></div>
+        <div class="th-grid">${lista.map(campoParametro).join('')}</div>
+        <div class="par-prueba" data-resultado hidden></div>
+      </section>`;
+    }).join('');
+    marcarCambios();
+  }
+
+  function valorDe(el) { return el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.value; }
+
+  // Solo lo que cambió. Claves: vacío = no se toca. Resto: vacío = vuelve al valor por defecto.
+  function cambios() {
+    const salida = {};
+    if (!par.datos) return salida;
+    par.datos.parametros.forEach((p) => {
+      const el = $('par-' + p.clave);
+      if (!el) return;
+      const v = valorDe(el);
+      if (p.tipo === 'secreto') { if (v !== '') salida[p.clave] = v; } else if (v.trim() !== (p.valor || '')) salida[p.clave] = v.trim();
+    });
+    return salida;
+  }
+
+  function marcarCambios() {
+    const c = cambios();
+    const n = Object.keys(c).length;
+    par.sucio = n > 0;
+    document.querySelectorAll('.par-campo').forEach((f) => f.classList.toggle('is-cambiado', f.dataset.campo in c));
+    $('par-cambios').textContent = n === 0 ? 'Sin cambios.'
+      : (n === 1 ? '1 parámetro modificado sin guardar.' : `${n} parámetros modificados sin guardar.`);
+    $('par-barra').classList.toggle('is-sucio', par.sucio);
+    $('par-guardar').disabled = !par.sucio;
+    $('par-descartar').disabled = !par.sucio;
+  }
+
+  function limpiarErrores() {
+    document.querySelectorAll('.par-campo.is-error').forEach((f) => {
+      f.classList.remove('is-error');
+      const ayuda = f.querySelector('[data-ayuda]');
+      ayuda.textContent = ayuda.dataset.ayuda;
+    });
+  }
+
+  function mostrarErrores(errores) {
+    let primero = null;
+    const otros = [];
+    Object.entries(errores).forEach(([clave, texto]) => {
+      const f = document.querySelector(`.par-campo[data-campo="${CSS.escape(clave)}"]`);
+      if (!f) { otros.push(`${clave}: ${texto}`); return; }
+      f.classList.add('is-error');
+      f.querySelector('[data-ayuda]').textContent = texto;
+      primero = primero || f;
+    });
+    if (primero) { primero.scrollIntoView({ block: 'center' }); primero.querySelector('[data-clave]').focus(); }
+    if (otros.length) aviso(otros.join(' · '), 'error');
+  }
+
+  const etiqueta = (clave) => {
+    const p = par.datos && par.datos.parametros.find((x) => x.clave === clave);
+    return p ? p.etiqueta : clave;
+  };
+
+  async function guardarParametros() {
+    const valores = cambios();
+    if (!Object.keys(valores).length) return true;
+    limpiarErrores();
+    $('par-guardar').disabled = true;
+    try {
+      const r = await api('parametros', { method: 'PUT', body: { valores } });
+      pintarParametros(r);
+      const n = r.cambiados.length;
+      aviso(n === 0 ? 'No había nada distinto para guardar.' : (n === 1 ? 'Se guardó 1 parámetro.' : `Se guardaron ${n} parámetros.`));
+      if (r.reinicio.length) {
+        aviso(`Reiniciá el servicio y la app web para que tome${r.reinicio.length === 1 ? '' : 'n'} efecto: ${
+          r.reinicio.map(etiqueta).join(', ')}.`, 'aviso');
+      }
+      return true;
+    } catch (err) {
+      if (err.datos && err.datos.errores) mostrarErrores(err.datos.errores);
+      aviso(err.message, 'error');
+      marcarCambios();
+      return false;
+    }
+  }
+
+  // Probar y subir el certificado trabajan con lo guardado: si hay cambios, primero se guardan.
+  async function guardarAntesDe(accion) {
+    if (!par.sucio) return true;
+    if (!(await confirmar('Guardar los cambios', `${accion} usa los parámetros guardados. ¿Guardás los cambios primero?`,
+      'Guardar y seguir'))) return false;
+    return guardarParametros();
+  }
+
+  async function probarGrupo(grupo) {
+    if (!(await guardarAntesDe('La prueba'))) return;
+    const tarjeta = document.querySelector(`[data-grupo="${CSS.escape(grupo)}"]`);
+    const boton = tarjeta.querySelector('[data-probar]');
+    const texto = boton.querySelector('span');
+    const original = texto.textContent;
+    const resultado = tarjeta.querySelector('[data-resultado]');
+    boton.disabled = true;
+    texto.textContent = 'Probando…';
+    resultado.hidden = true;
+    try {
+      const r = await api('parametros/probar', { method: 'POST', body: { grupo } });
+      resultado.innerHTML = `<div class="th-alert th-alert--${r.ok ? 'ok' : 'error'}" role="status">
+        <svg class="th-icon"><use href="#i-info"/></svg>
+        <div><strong>${esc(r.detalle)}</strong><ul>${r.pasos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+      resultado.hidden = false;
+    } catch (err) {
+      aviso(err.message, 'error');
+    } finally {
+      boton.disabled = false;
+      texto.textContent = original;
+    }
+  }
+
+  async function subirCertificado(archivo) {
+    if (archivo.size === 0 || archivo.size > MAX_CERTIFICADO) {
+      aviso('El certificado tiene que ser un .pfx de menos de 1 MB.', 'error');
+      return;
+    }
+    if (!(await guardarAntesDe('La subida del certificado'))) return;
+    try {
+      pintarParametros(await api('parametros/certificado', { method: 'POST', archivo }));
+      aviso('Certificado subido. Cargá su contraseña si hace falta y probá la conexión con AFIP.');
+    } catch (err) { aviso(err.message, 'error'); }
+  }
+
+  $('par-grupos').addEventListener('input', marcarCambios);
+  $('par-grupos').addEventListener('change', marcarCambios);
+  $('par-grupos').addEventListener('click', (e) => {
+    const probar = e.target.closest('[data-probar]');
+    if (probar) probarGrupo(probar.dataset.probar);
+    if (e.target.closest('[data-subir]')) $('par-archivo').click();
+  });
+  $('par-archivo').addEventListener('change', () => {
+    const archivo = $('par-archivo').files[0];
+    $('par-archivo').value = '';
+    if (archivo) subirCertificado(archivo);
+  });
+  $('par-guardar').addEventListener('click', guardarParametros);
+  $('par-descartar').addEventListener('click', () => { limpiarErrores(); pintarParametros(par.datos); });
+  window.addEventListener('beforeunload', (e) => {
+    if (par.sucio) { e.preventDefault(); e.returnValue = ''; }
   });
 
   // ---------------------------------------------------------------- arranque

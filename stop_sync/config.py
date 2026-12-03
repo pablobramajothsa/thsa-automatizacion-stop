@@ -1,16 +1,23 @@
 """Configuración leída de variables de entorno y del archivo .env de la carpeta del proyecto.
 
-Los secretos se guardan como SecretStr: nunca se imprimen ni se loguean.
+Los secretos se guardan como SecretStr: nunca se imprimen ni se loguean. Los valores se cargan
+desde la pantalla Parámetros de la app web, que escribe el .env (ver ``stop_sync.parametros``);
+``ConfigViva`` vuelve a leerlo cuando cambia, así el servicio y la web no necesitan reiniciarse.
 """
 
+import logging
+import threading
 from datetime import time
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROYECTO_DIR = Path(__file__).resolve().parent.parent
+ENV_PATH = PROYECTO_DIR / ".env"
+
+logger = logging.getLogger("stop_sync.config")
 
 WSAA_URLS = {
     "produccion": "https://wsaa.afip.gov.ar/ws/services/LoginCms",
@@ -24,7 +31,7 @@ WSCPE_WSDL_URLS = {
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=PROYECTO_DIR / ".env",
+        env_file=ENV_PATH,
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -73,6 +80,8 @@ class Settings(BaseSettings):
     web_clave_sesion: SecretStr = SecretStr("")
     web_sesion_horas: int = 12
     web_cookie_segura: bool = False
+    # Usuarios (de logistica.users) que pueden entrar a Parámetros, separados por coma.
+    web_admins: str = ""
     # Clave del cifrado de contraseñas de logistica.users (la misma que usaba CyTT).
     usuarios_clave_cifrado: SecretStr = SecretStr("")
 
@@ -99,3 +108,65 @@ class Settings(BaseSettings):
     @property
     def wscpe_wsdl_url(self) -> str:
         return WSCPE_WSDL_URLS[self.afip_entorno]
+
+
+class ConfigViva:
+    """Configuración que se vuelve a leer del .env cuando el archivo cambia.
+
+    Si el .env nuevo tiene un valor inválido se mantiene la configuración anterior y se loguea.
+    ``fijos`` son valores que pisan al .env (para tests).
+    """
+
+    def __init__(self, ruta: Path | None = ENV_PATH, **fijos: Any) -> None:
+        self.ruta = ruta
+        self._fijos = fijos
+        self._lock = threading.Lock()
+        self._marca = self._marca_archivo()
+        self._actual = self._cargar()
+
+    @classmethod
+    def fija(cls, settings: Settings) -> "ConfigViva":
+        """Envuelve una configuración que no cambia (sin archivo .env)."""
+        viva = cls.__new__(cls)
+        viva.ruta = None
+        viva._fijos = {}
+        viva._lock = threading.Lock()
+        viva._marca = None
+        viva._actual = settings
+        return viva
+
+    def _cargar(self) -> Settings:
+        return Settings(_env_file=self.ruta, **self._fijos)  # type: ignore[call-arg]
+
+    def _marca_archivo(self) -> tuple[int, int] | None:
+        try:
+            st = self.ruta.stat() if self.ruta else None
+        except OSError:
+            return None
+        return (st.st_mtime_ns, st.st_size) if st else None
+
+    def recargar(self) -> bool:
+        """Vuelve a leer el .env si cambió. Devuelve True si hay una configuración nueva."""
+        if self.ruta is None:
+            return False
+        with self._lock:
+            marca = self._marca_archivo()
+            if marca == self._marca:
+                return False
+            self._marca = marca
+            try:
+                self._actual = self._cargar()
+            except ValidationError as e:
+                logger.error("el .env tiene valores inválidos; se sigue con los anteriores: %s", e)
+                return False
+            logger.info("configuración actualizada desde %s", self.ruta.name)
+            return True
+
+    @property
+    def fijos(self) -> dict[str, Any]:
+        return dict(self._fijos)
+
+    @property
+    def actual(self) -> Settings:
+        self.recargar()
+        return self._actual

@@ -68,3 +68,17 @@ def test_estado_inexistente_o_corrupto(tmp_path):
     assert Estado(ruta).ultima() is None
     ruta.write_text("{no es json", encoding="utf-8")
     assert Estado(ruta).ultima() is None
+
+
+def test_configurar_en_caliente_y_pausa(tmp_path):
+    reloj = Reloj(datetime(2026, 12, 2, 10, 0))
+    llamadas = []
+    p = Planificador(lambda: llamadas.append(1), Estado(tmp_path / "e.json"), INICIO, FIN, 20,
+                     reloj=reloj)  # fmt: skip
+    p.configurar(INICIO, FIN, 20, activo=False)
+    assert p.paso() is False  # en pausa (AUTO_UPDATE=false) no corre
+    p.configurar(INICIO, FIN, 5, activo=True)
+    assert p.paso() is True
+    reloj.ahora += timedelta(minutes=5)
+    assert p.paso() is True  # el intervalo nuevo ya rige
+    assert len(llamadas) == 2

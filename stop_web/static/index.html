@@ -24,6 +24,9 @@
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
   <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-enchufe" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
 </svg>
 
 <div class="th-app" data-sidebar="collapsed">
@@ -42,6 +45,13 @@
         <li><a class="th-nav__link" href="#/cupos" data-ruta="cupos"><svg class="th-icon"><use href="#i-camion"/></svg><span class="th-nav__label">Cupos y pedidos</span></a></li>
         <li><a class="th-nav__link" href="#/pendientes" data-ruta="pendientes"><svg class="th-icon"><use href="#i-lista"/></svg><span class="th-nav__label">Turnos sin CTG</span><span class="th-nav__count" id="nav-pendientes" hidden></span></a></li>
       </ul>
+      <div id="nav-sistema" hidden>
+        <div class="th-nav__section">Sistema</div>
+        <div class="th-nav__section-sep"></div>
+        <ul>
+          <li><a class="th-nav__link" href="#/parametros" data-ruta="parametros"><svg class="th-icon"><use href="#i-ajustes"/></svg><span class="th-nav__label">Parámetros</span></a></li>
+        </ul>
+      </div>
     </nav>
 
     <div class="th-sidebar__footer">
@@ -184,6 +194,31 @@
             </table>
           </div>
         </section>
+      </section>
+
+      <!-- ================= PARÁMETROS (configuración: el .env del servidor) ================= -->
+      <section data-vista="parametros" class="th-stack parametros" hidden>
+        <div id="par-inicial" class="th-alert th-alert--info" hidden>
+          <svg class="th-icon"><use href="#i-info"/></svg>
+          <div><strong>Configuración inicial.</strong> Esta pantalla se abre sin usuario solo desde el mismo servidor y
+            mientras falte configurar la app. Completá al menos la <strong>base logística</strong> y la
+            <strong>clave de cifrado de contraseñas</strong>, guardá, y después ingresá con tu usuario de logística.</div>
+        </div>
+        <div id="par-listo" class="th-alert th-alert--ok" hidden>
+          <svg class="th-icon"><use href="#i-info"/></svg>
+          <div><strong>La app quedó configurada.</strong> Desde ahora Parámetros pide usuario.
+            <a class="th-link" href="login.html#/parametros">Ingresar</a></div>
+        </div>
+        <p class="parametros__intro">Se guardan en el archivo <code>.env</code> del servidor y el servicio y la app los
+          toman solos, salvo los marcados <span class="th-status th-status--aviso">Requiere reiniciar</span>.
+          Las claves nunca se muestran: dejalas vacías para no cambiarlas.</p>
+        <div id="par-grupos" class="th-stack"><div class="th-empty"><strong>Cargando parámetros…</strong></div></div>
+        <div class="parametros__barra" id="par-barra">
+          <span id="par-cambios" class="th-help">Sin cambios.</span>
+          <button class="th-btn th-btn--secundario" type="button" id="par-descartar" disabled>Descartar cambios</button>
+          <button class="th-btn th-btn--primario" type="button" id="par-guardar" disabled>Guardar parámetros</button>
+        </div>
+        <input type="file" id="par-archivo" accept=".pfx,.p12,application/x-pkcs12" hidden>
       </section>
 
     </main>

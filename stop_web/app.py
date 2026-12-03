@@ -22,9 +22,12 @@ from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
 from stop_sync import __version__
-from stop_sync.config import Settings
+from stop_sync.config import ConfigViva, Settings
 from stop_sync.db.mysql import MySQL
+from stop_sync.parametros import configurado
 from stop_sync.valores import ARGENTINA
+from stop_web.acceso import es_admin, es_local
+from stop_web.parametros_api import rutas_parametros
 from stop_web.repositorio import NuevosPendientes, Repositorio, Usuario
 from stop_web.turnos import detectar_turnos
 
@@ -100,12 +103,17 @@ def _clave_cifrado(settings: Settings) -> int | None:
     return int(valor) if valor.isdigit() else None
 
 
-def fabrica_mysql(settings: Settings) -> FabricaRepositorio:
+def fabrica_mysql(config: ConfigViva | Settings) -> FabricaRepositorio:
+    viva = config if isinstance(config, ConfigViva) else ConfigViva.fija(config)
+
     @contextmanager
     def abrir() -> Iterator[Repositorio]:
+        settings = viva.actual  # toma los cambios hechos en Parámetros
         clave = _clave_cifrado(settings)
         if clave is None:
-            raise HTTPException(503, "Falta configurar USUARIOS_CLAVE_CIFRADO en el .env.")
+            raise HTTPException(
+                503, "Falta configurar la clave de cifrado de contraseñas en Parámetros."
+            )
         base = MySQL(settings)
         try:
             yield Repositorio(base, clave)
@@ -115,17 +123,29 @@ def fabrica_mysql(settings: Settings) -> FabricaRepositorio:
     return abrir
 
 
-def create_app(settings: Settings, fabrica: FabricaRepositorio | None = None) -> FastAPI:
-    fabrica = fabrica or fabrica_mysql(settings)
-    intentos = LimiteIntentos()
+def clave_sesion(settings: Settings) -> str:
+    """WEB_CLAVE_SESION si está; si no, una clave al azar guardada en data/ (se crea sola)."""
+    clave = settings.web_clave_sesion.get_secret_value()
+    if clave:
+        return clave
+    archivo = settings.data_path / "web_clave_sesion.txt"
+    try:
+        clave = archivo.read_text(encoding="utf-8").strip()
+    except OSError:
+        clave = ""
+    if len(clave) < 32:
+        clave = secrets.token_urlsafe(48)
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(clave, encoding="utf-8")
+        logger.info("se generó una clave de sesión nueva en %s", archivo)
+    return clave
 
-    clave_sesion = settings.web_clave_sesion.get_secret_value()
-    if not clave_sesion:
-        logger.warning(
-            "WEB_CLAVE_SESION no está configurada: se usa una clave temporal y las sesiones "
-            "se pierden al reiniciar el servicio"
-        )
-        clave_sesion = secrets.token_urlsafe(32)
+
+def create_app(config: ConfigViva | Settings, fabrica: FabricaRepositorio | None = None) -> FastAPI:
+    viva = config if isinstance(config, ConfigViva) else ConfigViva.fija(config)
+    settings = viva.actual
+    fabrica = fabrica or fabrica_mysql(viva)
+    intentos = LimiteIntentos()
 
     app = FastAPI(
         title="Automatización STOP · THSA",
@@ -136,7 +156,7 @@ def create_app(settings: Settings, fabrica: FabricaRepositorio | None = None) ->
     )
     app.add_middleware(
         SessionMiddleware,
-        secret_key=clave_sesion,
+        secret_key=clave_sesion(settings),
         session_cookie="stop_sesion",
         max_age=settings.web_sesion_horas * 3600,
         same_site="strict",
@@ -183,9 +203,23 @@ def create_app(settings: Settings, fabrica: FabricaRepositorio | None = None) ->
 
     # --- Sesión ---
 
+    @app.get("/api/estado")
+    def estado(request: Request) -> dict[str, Any]:
+        """Público: si la app ya está configurada (si no, Parámetros se abre desde el servidor)."""
+        return {
+            "configurado": configurado(viva.actual),
+            "local": es_local(request),
+            "version": __version__,
+        }
+
     @app.get("/api/sesion")
-    def sesion(usuario: Actual) -> dict[str, Any]:
-        return {"usuario": usuario.usuario, "nombre": usuario.nombre, "version": __version__}
+    def sesion(usuario: Actual, request: Request) -> dict[str, Any]:
+        return {
+            "usuario": usuario.usuario,
+            "nombre": usuario.nombre,
+            "version": __version__,
+            "admin": es_admin(usuario, viva.actual, request),
+        }
 
     @app.post("/api/login")
     def login(datos: Login, request: Request, r: Repo) -> dict[str, Any]:
@@ -284,6 +318,8 @@ def create_app(settings: Settings, fabrica: FabricaRepositorio | None = None) ->
         eliminados = r.eliminar_pendientes(datos.turnos)
         logger.info("%s eliminó %d turnos sin CTG", usuario.usuario, eliminados)
         return {"eliminados": eliminados}
+
+    app.include_router(rutas_parametros(viva))
 
     @app.api_route("/api/{_resto:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
     def api_inexistente(_resto: str) -> None:

@@ -26,11 +26,13 @@ Qué hacía cada programa viejo, las diferencias y los errores corregidos:
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
-copy .env.example .env    # completar usuarios, contraseñas, API key y certificado
+.venv\Scripts\python -m stop_web        # y abrir http://localhost:8090 desde el mismo servidor
 .venv\Scripts\python -m stop_sync probar
 ```
 
-`probar` verifica por separado MySQL, Oracle, STOP, AFIP WSCPE y el ticket del WSAA.
+La configuración se carga en la pantalla **Parámetros** de la app web (ver
+[Configuración](#configuración)); no hace falta editar el `.env` a mano. `probar` verifica por
+separado MySQL, Oracle, STOP, AFIP WSCPE y el ticket del WSAA.
 
 ## Uso
 
@@ -74,9 +76,10 @@ nssm start StopSync
 ```
 
 * **Ingreso** con los usuarios de `logistica.users` (los mismos de CyTT). Las contraseñas están
-  cifradas con el algoritmo del sistema anterior; hace falta `USUARIOS_CLAVE_CIFRADO` en el
-  `.env` (la constante `CRYPT_KEY` de `Source/STOP/Client/Data/DataModule.pas`). Cada usuario
-  puede cambiar su contraseña desde el pie del menú.
+  cifradas con el algoritmo del sistema anterior; hace falta la *clave de cifrado de
+  contraseñas* en Parámetros (la constante `CRYPT_KEY` de
+  `Source/STOP/Client/Data/DataModule.pas`). Cada usuario puede cambiar su contraseña desde el
+  pie del menú.
 * **Cupos y pedidos**: todos los cupos de `logistica.stop` con color y nombre de estado,
   filtro por estado, grano, fecha del turno y "solo sin contrato", búsqueda (turno, CTG, CP,
   entidades), orden por columna, agrupado (contrato, grano, comprador, corredor, procedencia,
@@ -95,11 +98,33 @@ nssm start StopWeb
 ```
 
 Logs en `logs/stop_web.log`. La sesión dura `WEB_SESION_HORAS` (12 h); después de 5 intentos
-fallidos un usuario queda bloqueado 5 minutos.
+fallidos un usuario queda bloqueado 5 minutos. La cookie de sesión se firma con
+`WEB_CLAVE_SESION` o, si está vacía, con una clave al azar que se genera una vez y se guarda en
+`data/web_clave_sesion.txt`.
 
 ## Configuración
 
-Todo en `.env` (ver [`.env.example`](.env.example)). Las más importantes:
+Todo se carga desde la pantalla **Parámetros** de la app web, que lo guarda en el `.env` de la
+carpeta del proyecto (ver [`.env.example`](.env.example) para el detalle de cada valor).
+
+* **Primera vez:** mientras falte la base o la clave de cifrado, Parámetros se abre **sin
+  usuario, solo desde el mismo servidor** (`http://localhost:8090`). Desde otra PC la app avisa
+  que todavía no está configurada.
+* **Después:** solo administradores logueados. `WEB_ADMINS` es la lista de usuarios (separados
+  por coma); si está vacía, cualquier usuario que entre desde el mismo servidor.
+* **Claves** (contraseñas, API key, clave de cifrado): nunca se muestran ni se loguean;
+  aparecen como *Configurada* y se reemplazan escribiendo una nueva. Vacío = no se cambia.
+* **Sin reiniciar:** el servicio y la app releen el `.env` cuando cambia (el servicio, antes de
+  cada vuelta; con `AUTO_UPDATE=false` queda en pausa). Los marcados *Requiere reiniciar*
+  (puerto, dirección, cookie segura, duración de sesión, Oracle client, nivel de log) se
+  aplican al reiniciar los servicios.
+* **Probar conexión** por grupo (MySQL, Oracle, STOP, AFIP) y **subir el certificado .pfx**
+  de AFIP, que queda en `data/certificados/`.
+* Si un valor está definido también como **variable de entorno** (por ejemplo con
+  `nssm set ... AppEnvironmentExtra`), ese manda sobre el `.env`; la pantalla lo avisa.
+* Un `.env` con un valor inválido (editado a mano) se ignora y se sigue con el anterior.
+
+Las más importantes:
 
 | Variable | Para qué |
 |---|---|
@@ -109,7 +134,8 @@ Todo en `.env` (ver [`.env.example`](.env.example)). Las más importantes:
 | `AFIP_ENTORNO`, `AFIP_CUIT_REPRESENTADA`, `AFIP_CERTIFICADO_PFX`, `AFIP_CERTIFICADO_PASSWORD` | WSAA/WSCPE. |
 | `HORA_INICIO`, `HORA_FIN`, `INTERVALO_MINUTOS`, `AUTO_UPDATE` | Planificación. |
 | `FECHA_VACIA` | `delphi` (1899-12-30, como antes) o `null`. |
-| `WEB_PORT`, `WEB_CLAVE_SESION`, `USUARIOS_CLAVE_CIFRADO` | App web. |
+| `USUARIOS_CLAVE_CIFRADO`, `WEB_ADMINS` | Ingreso a la app web y quién administra Parámetros. |
+| `WEB_HOST`, `WEB_PORT`, `WEB_CLAVE_SESION`, `WEB_COOKIE_SEGURA` | Servidor web. |
 
 ## Desarrollo
 

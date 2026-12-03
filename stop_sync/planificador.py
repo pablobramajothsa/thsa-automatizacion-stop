@@ -58,14 +58,26 @@ class Planificador:
         fin: time,
         intervalo_minutos: int,
         reloj: Callable[[], datetime] = datetime.now,
+        antes_de_cada_vuelta: Callable[[], None] | None = None,
     ) -> None:
         self._ciclo = ciclo
         self._estado = estado
+        self._reloj = reloj
+        self._antes = antes_de_cada_vuelta
+        self.activo = True
+        self.configurar(inicio, fin, intervalo_minutos)
+        self.detener = threading.Event()
+
+    def configurar(
+        self, inicio: time, fin: time, intervalo_minutos: int, activo: bool = True
+    ) -> None:
+        """Cambia horario, intervalo y si corre (desde Parámetros, sin reiniciar)."""
         self._inicio = inicio
         self._fin = fin
         self._intervalo = timedelta(minutes=intervalo_minutos)
-        self._reloj = reloj
-        self.detener = threading.Event()
+        if activo != self.activo:
+            logger.info("actualización automática %s", "activada" if activo else "en pausa")
+        self.activo = activo
 
     def proxima(self) -> datetime:
         return proxima_ejecucion(
@@ -74,7 +86,7 @@ class Planificador:
 
     def paso(self) -> bool:
         """Corre un ciclo si corresponde. Devuelve True si corrió."""
-        if self._reloj() < self.proxima():
+        if not self.activo or self._reloj() < self.proxima():
             return False
         comienzo = self._reloj()
         # Como el anterior: la marca se toma al empezar, así un ciclo que falla no se
@@ -97,6 +109,11 @@ class Planificador:
             self.proxima().isoformat(sep=" ", timespec="seconds"),
         )
         while not self.detener.is_set():
+            if self._antes is not None:
+                try:
+                    self._antes()
+                except Exception:
+                    logger.exception("no se pudo releer la configuración")
             if not self.paso():
                 espera = (self.proxima() - self._reloj()).total_seconds()
                 self.detener.wait(timeout=max(1.0, min(espera, 30.0)))

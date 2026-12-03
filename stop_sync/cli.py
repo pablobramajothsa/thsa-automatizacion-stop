@@ -11,9 +11,9 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from stop_sync import __version__, registro
+from stop_sync import __version__, parametros, registro
 from stop_sync.afip.wscpe import Wscpe
-from stop_sync.config import Settings
+from stop_sync.config import ConfigViva, Settings
 from stop_sync.db.mysql import MySQL, RegistroStopMySQL
 from stop_sync.db.oracle import Oracle
 from stop_sync.planificador import Estado, Planificador
@@ -39,14 +39,20 @@ def sincronizador(settings: Settings) -> Iterator[Sincronizador]:
 
 
 def _servicio(settings: Settings, _: argparse.Namespace) -> int:
-    if not settings.auto_update:
-        logger.warning("AUTO_UPDATE=false: el servicio no corre ciclos automáticos")
-        return 1
+    # Los cambios hechos en Parámetros (el .env) se toman sin reiniciar el servicio.
+    config = ConfigViva()
 
     def ciclo() -> dict[str, str]:
         # Conexiones nuevas en cada ciclo: entre ciclos pasan 20 minutos.
-        with sincronizador(settings) as s:
+        with sincronizador(config.actual) as s:
             return s.ciclo()
+
+    def releer() -> None:
+        if config.recargar():
+            s = config.actual
+            planificador.configurar(
+                s.hora_inicio, s.hora_fin, s.intervalo_minutos, activo=s.auto_update
+            )
 
     planificador = Planificador(
         ciclo,
@@ -54,7 +60,13 @@ def _servicio(settings: Settings, _: argparse.Namespace) -> int:
         settings.hora_inicio,
         settings.hora_fin,
         settings.intervalo_minutos,
+        antes_de_cada_vuelta=releer,
     )
+    planificador.configurar(
+        settings.hora_inicio, settings.hora_fin, settings.intervalo_minutos, settings.auto_update
+    )
+    if not settings.auto_update:
+        logger.warning("AUTO_UPDATE=false: el servicio queda en pausa hasta que se active")
 
     def detener(*_: object) -> None:
         planificador.detener.set()
@@ -100,12 +112,13 @@ def _cpe_archivo(settings: Settings, args: argparse.Namespace) -> int:
 def _probar(settings: Settings, _: argparse.Namespace) -> int:
     """Prueba cada conexión por separado y muestra qué funciona."""
     pruebas: list[tuple[str, Callable[[], object]]] = [
-        ("MySQL logistica", lambda: MySQL(settings).ping()),
-        ("Oracle Algoritmo", lambda: Oracle(settings).ping()),
-        ("STOP (token)", lambda: "token OK" if ClienteStop(settings).token() else ""),
-        ("AFIP WSCPE (dummy)", lambda: Wscpe(settings).dummy()),
-        ("AFIP WSAA (ticket)", lambda: f"vence {Wscpe(settings).wsaa.ticket().expiracion}"),
+        (f"{parametros.GRUPOS[grupo]} · {nombre}", prueba)
+        for grupo, lista in parametros.pruebas(settings).items()
+        for nombre, prueba in lista
     ]
+    pruebas.append(
+        ("AFIP WSAA (ticket)", lambda: f"vence {Wscpe(settings).wsaa.ticket().expiracion}")
+    )
     fallas = 0
     for nombre, prueba in pruebas:
         try:

@@ -47,4 +47,8 @@ En Bash (Git Bash) usar `./.venv/Scripts/python.exe` y exportar `PYTHONIOENCODIN
 - Frontend sin build: `stop_web/static/` (vanilla JS). CSP `default-src 'self'`: nada de
   scripts inline ni recursos externos. Probar la UI sin base con un `Repositorio` sobre una
   base falsa (ver `tests/test_web.py`).
+- Parámetros (`stop_sync/parametros.py` + `stop_web/parametros_api.py`): la pantalla escribe
+  el `.env` (sin `${`, sin saltos de línea; conserva comentarios). `ConfigViva` lo relee al
+  cambiar; un parámetro nuevo de `Settings` va también en `PARAMETROS`. Sin configurar, solo
+  localhost sin login (`stop_web/acceso.py`, chequea también el Host); después, `WEB_ADMINS`.
 - Archivos que no se versionan: `.env`, `data/`, `logs/`, `*.pfx`, `Source/`, `STOP/`.

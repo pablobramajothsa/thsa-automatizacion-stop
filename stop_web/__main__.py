@@ -3,15 +3,16 @@
 import uvicorn
 
 from stop_sync import registro
-from stop_sync.config import Settings
+from stop_sync.config import ConfigViva
 from stop_web.app import create_app
 
 
 def main() -> None:
-    settings = Settings()
+    config = ConfigViva()  # .env de la carpeta del proyecto; se relee cuando cambia
+    settings = config.actual
     registro.configurar(settings.log_path, settings.log_level, nombre="stop_web.log")
     uvicorn.run(
-        create_app(settings),
+        create_app(config),
         host=settings.web_host,
         port=settings.web_port,
         log_config=None,
