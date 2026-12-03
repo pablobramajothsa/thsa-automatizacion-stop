@@ -6,9 +6,11 @@ con un Oracle Instant Client (ORACLE_CLIENT_LIB_DIR, o el que esté en el PATH).
 
 import contextlib
 import logging
+import os
 import re
 import threading
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 import oracledb
@@ -22,6 +24,7 @@ Fila = dict[str, Any]
 
 _lock = threading.Lock()
 _modo_thick = False
+_carpeta_red: str | None = None  # la que se pasó como config_dir al iniciar el cliente
 
 # host:puerto/servicio (Easy Connect) y host:puerto:SID (como las URL JDBC).
 _EZ_SERVICIO = re.compile(r"^(?://)?([A-Za-z0-9_.-]+)(?::(\d+))?/([A-Za-z0-9_.$#-]+)$")
@@ -49,12 +52,42 @@ def armar_dsn(texto: str) -> str:
     )
 
 
+def carpeta_red_propia(lib_dir: str | None) -> str | None:
+    """network/admin del Instant Client configurado, si existe.
+
+    Se usa siempre que esté, aunque el servidor tenga TNS_ADMIN u ORACLE_HOME de otros
+    clientes Oracle: así se toma este tnsnames.ora y no un sqlnet.ora ajeno.
+    """
+    if not lib_dir:
+        return None
+    carpeta = Path(lib_dir) / "network" / "admin"
+    return str(carpeta) if carpeta.is_dir() else None
+
+
+def carpeta_configuracion() -> str | None:
+    """Dónde busca el cliente Oracle tnsnames.ora y sqlnet.ora (para los mensajes de error)."""
+    if _carpeta_red:
+        return _carpeta_red
+    if os.environ.get("TNS_ADMIN"):
+        return os.environ["TNS_ADMIN"]
+    if os.environ.get("ORACLE_HOME"):
+        return str(Path(os.environ["ORACLE_HOME"]) / "network" / "admin")
+    return None
+
+
 def _iniciar_modo_thick(lib_dir: str | None) -> None:
-    global _modo_thick
+    global _modo_thick, _carpeta_red
     with _lock:
         if not _modo_thick:
-            oracledb.init_oracle_client(lib_dir=lib_dir or None)
+            carpeta = carpeta_red_propia(lib_dir)
+            oracledb.init_oracle_client(lib_dir=lib_dir or None, config_dir=carpeta)
+            _carpeta_red = carpeta
             _modo_thick = True
+            logger.info(
+                "cliente Oracle iniciado (%s); configuración de red: %s",
+                lib_dir or "PATH",
+                carpeta_configuracion() or "ninguna",
+            )
 
 
 class Oracle:

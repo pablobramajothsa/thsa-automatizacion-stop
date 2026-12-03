@@ -328,9 +328,21 @@ def pruebas(settings: Settings) -> dict[str, list[tuple[str, Callable[[], object
             base.cerrar()
 
     def oracle() -> str:
+        from stop_sync.db.oracle import carpeta_configuracion
+
         base = Oracle(settings)
         try:
             return f"Oracle {base.ping()}"
+        except Exception as e:
+            if "ORA-12154" not in str(e):
+                raise
+            carpeta = carpeta_configuracion()
+            donde = str(Path(carpeta) / "tnsnames.ora") if carpeta else "ningún tnsnames.ora"
+            raise RuntimeError(
+                f"ORA-12154: no se encontró «{settings.oracle_dsn}». Se buscó en {donde}. "
+                "Poné host:puerto/servicio (p. ej. 192.168.16.4:1521/BASE) o revisá ese "
+                "archivo. Si cambiaste la carpeta o el tnsnames, reiniciá StopWeb y StopSync."
+            ) from e
         finally:
             base.cerrar()
 

@@ -181,6 +181,11 @@ else {
     if (-not (Test-Path (Join-Path $OracleDir "oci.dll"))) { Falla "No se encontro oci.dll en $OracleDir" }
     Ok "Oracle Instant Client instalado: $OracleDir"
 }
+if (-not $Simular) {
+    # Carpeta propia de configuracion de red: la app la usa siempre (TNS_ADMIN de otros
+    # clientes Oracle del servidor no se toma). Ahi puede ir un tnsnames.ora si hace falta.
+    New-Item -ItemType Directory -Force (Join-Path $OracleDir "network\admin") | Out-Null
+}
 
 # --- 2. Codigo ------------------------------------------------------------------------
 
