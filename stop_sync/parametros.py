@@ -65,8 +65,9 @@ PARAMETROS: tuple[Parametro, ...] = (
     Parametro("MYSQL_DATABASE", "mysql", "Base", prueba="mysql"),
     Parametro("MYSQL_USER", "mysql", "Usuario", prueba="mysql"),
     Parametro("MYSQL_PASSWORD", "mysql", "Contraseña", "secreto", prueba="mysql"),
-    Parametro("ORACLE_DSN", "oracle", "Conexión (alias TNS o host:puerto/servicio)",
-              prueba="oracle"),
+    Parametro("ORACLE_DSN", "oracle", "Conexión", ayuda="host:puerto/servicio (p. ej. "
+              "192.168.16.4:1521/BASE) o host:puerto:SID. Un alias como BASE necesita un "
+              "tnsnames.ora en el servidor.", prueba="oracle"),
     Parametro("ORACLE_USER", "oracle", "Usuario", prueba="oracle"),
     Parametro("ORACLE_PASSWORD", "oracle", "Contraseña", "secreto", prueba="oracle"),
     Parametro("ORACLE_CLIENT_LIB_DIR", "oracle", "Carpeta del Oracle Instant Client", "ruta",

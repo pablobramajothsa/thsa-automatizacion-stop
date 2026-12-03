@@ -6,6 +6,7 @@ con un Oracle Instant Client (ORACLE_CLIENT_LIB_DIR, o el que esté en el PATH).
 
 import contextlib
 import logging
+import re
 import threading
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -21,6 +22,31 @@ Fila = dict[str, Any]
 
 _lock = threading.Lock()
 _modo_thick = False
+
+# host:puerto/servicio (Easy Connect) y host:puerto:SID (como las URL JDBC).
+_EZ_SERVICIO = re.compile(r"^(?://)?([A-Za-z0-9_.-]+)(?::(\d+))?/([A-Za-z0-9_.$#-]+)$")
+_EZ_SID = re.compile(r"^([A-Za-z0-9_.-]+):(\d+):([A-Za-z0-9_$#]+)$")
+
+
+def armar_dsn(texto: str) -> str:
+    """Convierte host:puerto/servicio o host:puerto:SID en un descriptor completo.
+
+    Un descriptor no depende de tnsnames.ora ni de sqlnet.ora: en servidores con clientes
+    Oracle viejos instalados, un sqlnet.ora con NAMES.DIRECTORY_PATH=(TNSNAMES) hace que
+    Easy Connect falle con ORA-12154. Los alias (p. ej. BASE) y los descriptores quedan igual.
+    """
+    texto = texto.strip()
+    if m := _EZ_SERVICIO.match(texto):
+        host, puerto, servicio = m.group(1), m.group(2) or "1521", m.group(3)
+        datos = f"(SERVICE_NAME={servicio})"
+    elif m := _EZ_SID.match(texto):
+        host, puerto, servicio = m.groups()
+        datos = f"(SID={servicio})"
+    else:
+        return texto
+    return (
+        f"(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={host})(PORT={puerto}))(CONNECT_DATA={datos}))"
+    )
 
 
 def _iniciar_modo_thick(lib_dir: str | None) -> None:
@@ -43,7 +69,7 @@ class Oracle:
             self._conexion = oracledb.connect(
                 user=s.oracle_user,
                 password=s.oracle_password.get_secret_value(),
-                dsn=s.oracle_dsn,
+                dsn=armar_dsn(s.oracle_dsn),
             )
         return self._conexion
 
